@@ -1,0 +1,17 @@
+database = "data/netobs.sqlite3"
+timeout = 3.0
+concurrency = 4
+requests_per_second = 5.0
+external_requests_per_second = 1.0
+external_min_interval = 300
+retention_days = 90
+max_targets = 50
+redirect_limit = 3
+baseline_size = 64
+authorized_origins = []
+allowed_hosts = ["127.0.0.1", "localhost", "[::1]"]
+trusted_proxy_ips = []
+
+[primary_dns]
+host = "127.0.0.1"
+port = 53535

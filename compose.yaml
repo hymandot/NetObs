@@ -1,0 +1,27 @@
+services:
+  netobs:
+    build: .
+    command: ["serve", "--host", "0.0.0.0", "--lab"]
+    init: true
+    environment:
+      NETOBS_TOKEN: ${NETOBS_TOKEN:?Set NETOBS_TOKEN to a random 32-character or longer token}
+    ports:
+      - "127.0.0.1:${NETOBS_PORT:-8000}:8000"
+    volumes:
+      - measurements:/var/lib/netobs
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  measurements:

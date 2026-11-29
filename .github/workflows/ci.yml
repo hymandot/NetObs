@@ -1,0 +1,54 @@
+name: NetObs CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.13.10"
+          enable-cache: true
+      - run: uv lock --check
+      - run: uv sync --locked --all-groups
+      - run: uv run --locked --all-groups ruff check .
+      - run: uv run --locked --all-groups ruff format --check .
+      - run: node --check src/netobs/static/dashboard.js
+      - run: uv run --locked --all-groups playwright install --with-deps chromium
+      - run: uv run --locked --all-groups pytest --cov=netobs --cov-report=term-missing --cov-fail-under=85
+      - run: uv build --wheel --python .venv/bin/python --no-build-isolation
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NETOBS_TOKEN: netobs-ci-local-smoke-only-token-01234567
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: docker compose config --quiet
+      - run: docker compose up --build --wait
+      - run: |
+          curl --fail --silent http://127.0.0.1:8000/api/health
+          curl --fail --silent http://127.0.0.1:8000/ | grep -q 'Internet Observatory'
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl --fail --silent -H "Authorization: Bearer $NETOBS_TOKEN" 'http://127.0.0.1:8000/api/measurements?limit=10' | python3 -c 'import json,sys; sys.exit(not any(row["probes"]["http"]["status_code"] == 503 for row in json.load(sys.stdin)))'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down --volumes
