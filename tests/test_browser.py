@@ -98,6 +98,7 @@ async def test_live_dashboard_on_desktop_and_mobile(lab):
                             path=Path(screenshot_dir) / "netobs-desktop.png", full_page=True
                         )
                     await page.get_by_role("link", name="Measurements").click()
+                    await expect(page.locator("#main")).to_be_focused()
                     outage = page.get_by_role("row").filter(has_text="Lab Outage")
                     await outage.get_by_role("button", name="Evidence").click()
                     await expect(page.locator("#findings")).to_contain_text("HTTP returned 503")
