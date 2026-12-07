@@ -460,6 +460,7 @@ function resetPaging() {
 function switchView() {
   const fragment = location.hash.slice(1);
   if (fragment === "main" && state.generation) return;
+  const previous = state.view;
   state.view = Object.hasOwn(views, fragment) ? fragment : "overview";
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === state.view) link.setAttribute("aria-current", "page");
@@ -472,6 +473,7 @@ function switchView() {
   byId("subtitle").textContent = subtitle;
   byId("filters").hidden = state.view === "targets";
   byId("new-target").hidden = state.view !== "targets";
+  if (state.generation && previous !== state.view) byId("main").focus();
   resetPaging();
 }
 

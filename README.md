@@ -4,6 +4,8 @@ NetObs is a self-hosted Linux tool for measuring reachability, latency, and disr
 
 The built-in lab binds to loopback and exercises real DNS and HTTP traffic. A new installation makes no external measurements. Public targets require an exact operator-authorized origin and a conservative sampling interval.
 
+Maintained by [HymanCodes](https://github.com/hymandot).
+
 ## Quick start
 
 Install Python 3.11 or newer and [uv 0.13.10](https://docs.astral.sh/uv/getting-started/installation/) on Linux. The system must provide SQLite 3.35+ with JSON functions and an OS trust store. The project lockfile covers Linux.
