@@ -1,23 +1,23 @@
 # NetObs
 
-NetObs is a self-hosted Linux tool for measuring reachability, latency, and disruptions from a single network vantage point. It runs DNS, TCP, TLS, and HTTP(S) probes, keeps their results in SQLite, and exposes the same measurements through a terminal CLI, a FastAPI REST API, and a responsive dashboard.
+[![NetObs CI](https://github.com/hymandot/NetObs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hymandot/NetObs/actions/workflows/ci.yml)
 
-The built-in lab binds to loopback and exercises real DNS and HTTP traffic. A new installation makes no external measurements. Public targets require an exact operator-authorized origin and a conservative sampling interval.
+NetObs measures what one Linux host can reach and where a connection fails. It records DNS, TCP, TLS, and HTTP(S) results in SQLite, then shows the same evidence in a dashboard, CLI reports, and a FastAPI API.
 
-## Quick start
+[Measurement methodology](docs/architecture.md) · [Example configuration](netobs.example.toml)
+
+## Reproduce an outage locally
 
 Install Python 3.11 or newer and [uv 0.13.10](https://docs.astral.sh/uv/getting-started/installation/) on Linux. The system must provide SQLite 3.35+ with JSON functions and an OS trust store. The project lockfile covers Linux.
-
-Run these commands from the project directory.
 
 ```sh
 uv sync --locked
 uv run --locked netobs serve --lab
 ```
 
-Open [the local dashboard](http://127.0.0.1:8000). The first measurements appear within a few seconds. The lab includes a healthy endpoint, a working same-origin redirect, and an endpoint that deliberately returns HTTP 503. The dashboard displays the 503 in the disruption timeline and includes the HTTP observation in its evidence view.
+Open [localhost:8000](http://127.0.0.1:8000) and compare the healthy endpoint, the same-origin redirect, and the endpoint that returns HTTP 503. The dashboard shows the 503 in its timeline and links it to the HTTP observation. All lab traffic stays on loopback.
 
-Run a separate one-shot diagnostic and a monitored pass on a clean database when the dashboard is stopped.
+Stop the dashboard before running a separate lab monitor. Inspect one target, collect a pass, then export the retained readings.
 
 ```sh
 uv run --locked netobs diagnose --lab --target 2
@@ -111,7 +111,7 @@ docker run --rm -p 127.0.0.1:8000:8000 -e NETOBS_TOKEN \
 
 ## Evidence and privacy
 
-A measurement records a protocol result such as a DNS response, a TCP refusal, an invalid certificate, or an HTTP status. High confidence in an observation describes the recorded behavior. A hypothesis is a separate inference. Two separately timed HTTP 451 responses over validated TLS can produce a moderate-confidence policy-interference hypothesis. None of the rules confirms a censorship event or identifies who caused it. CDN, resolver, hosting, policy, and network differences can all affect these readings.
+Protocol results are observations. A TCP refusal, invalid certificate, or HTTP status tells you what happened during a probe. The same observation can have several causes. For example, two HTTP 451 responses over validated TLS can suggest policy interference, but a single vantage point cannot establish who caused it.
 
 NetObs stores authorized target names and paths, response metadata, permitted DNS addresses, and aggregate statistics. It discards addresses outside the configured scope and omits response bodies, cookies, authorization headers, redirect destinations, and other raw headers. NetObs creates the database and named CLI exports with owner-only access. Keep the database, its WAL sidecars, volume, and exported data in private storage. The worker prunes historical rows after 90 days by default. Exports and backups follow the operator's own retention policy.
 
@@ -134,4 +134,5 @@ uv run --locked --all-groups pytest --cov=netobs --cov-report=term-missing
 uv build --wheel --python .venv/bin/python --no-build-isolation
 ```
 
-Use `NETOBS_CHROME=/path/to/chrome` to select an existing Chromium executable. Use `pytest -m 'not browser'` for a backend-only run. CI covers Python 3.11 and 3.13 and runs a separate container smoke test. The project is available under the [MIT license](LICENSE).
+Use `NETOBS_CHROME=/path/to/chrome` to select an existing Chromium executable. Use `pytest -m 'not browser'` for a backend-only run. CI covers Python 3.11 and 3.13 and runs a separate container smoke test.
+[MIT license](LICENSE)
