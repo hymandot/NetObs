@@ -1,4 +1,4 @@
-# Internet Observatory (NetObs)
+# NetObs
 
 NetObs is a self-hosted Linux tool for measuring reachability, latency, and disruptions from a single network vantage point. It runs DNS, TCP, TLS, and HTTP(S) probes, keeps their results in SQLite, and exposes the same measurements through a terminal CLI, a FastAPI REST API, and a responsive dashboard.
 
@@ -116,6 +116,10 @@ A measurement records a protocol result such as a DNS response, a TCP refusal, a
 NetObs stores authorized target names and paths, response metadata, permitted DNS addresses, and aggregate statistics. It discards addresses outside the configured scope and omits response bodies, cookies, authorization headers, redirect destinations, and other raw headers. NetObs creates the database and named CLI exports with owner-only access. Keep the database, its WAL sidecars, volume, and exported data in private storage. The worker prunes historical rows after 90 days by default. Exports and backups follow the operator's own retention policy.
 
 The [architecture and methodology](docs/architecture.md) explain protocol behavior, evidence thresholds, and the limits of a single vantage point.
+
+## Architecture
+
+[`src/netobs/probes.py`](src/netobs/probes.py) records protocol observations. [`src/netobs/service.py`](src/netobs/service.py) coordinates measurements, [`src/netobs/storage.py`](src/netobs/storage.py) persists them in SQLite, and [`src/netobs/analysis.py`](src/netobs/analysis.py) computes summaries. [`src/netobs/api.py`](src/netobs/api.py), [`src/netobs/cli.py`](src/netobs/cli.py), and [`src/netobs/static/`](src/netobs/static) provide the FastAPI, terminal, and web interfaces.
 
 ## Development
 
